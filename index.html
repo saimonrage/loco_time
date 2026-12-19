@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Расчёт приёмки / сдачи локомотива</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Локомотив">
+<meta name="format-detection" content="telephone=no">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+ --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI",Roboto,system-ui,"Helvetica Neue",Arial,sans-serif;
+ --text:#fff;--muted:#8e8e98;--hair:rgba(255,255,255,.12);
+ --blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--purple:#bf5af2;
+ --glass:linear-gradient(180deg,rgba(255,255,255,.11),rgba(255,255,255,.06));
+ --edge:rgba(255,255,255,.13);--r:26px;
+}
+html{background:#000;color-scheme:dark}
+body{margin:0;color:var(--text);font-family:var(--font);font-size:15px;line-height:1.3;-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:
+ radial-gradient(120% 48% at 15% -6%,rgba(10,132,255,.24),transparent 62%),
+ radial-gradient(90% 42% at 108% 28%,rgba(191,90,242,.15),transparent 66%),
+ radial-gradient(90% 38% at -12% 60%,rgba(255,159,10,.07),transparent 66%),#000}
+.app{max-width:520px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 12px calc(120px + env(safe-area-inset-bottom))}
+.ic{width:17px;height:17px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button{font-family:var(--font);color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.top{display:flex;justify-content:center;align-items:baseline;gap:12px;padding:6px 6px 14px}
+.top h1{margin:0;width:100%;font-size:clamp(20px,6vw,26px);font-weight:700;letter-spacing:-.4px;line-height:1.2;text-align:center;color:#fff}
+
+.card{background:var(--glass);border:1px solid var(--edge);border-radius:var(--r);padding:14px;margin-bottom:14px;overflow:hidden;
+ -webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 12px 32px rgba(0,0,0,.35)}
+.stats-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin:0 2px 12px}
+.stats-head-left{display:flex;align-items:center;gap:11px;min-width:0}
+.logo{width:42px;height:42px;border-radius:11px;flex-shrink:0}
+.stats-head h2{margin:0 0 2px;font-size:19px;font-weight:650;letter-spacing:-.3px}
+.stats-head p{margin:0;font-size:13px;color:var(--muted)}
+.clock{width:30px;height:30px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.clock .ic{width:18px;height:18px;stroke-width:2.2}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat-tile{border-radius:18px;padding:12px 13px;min-height:88px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.s-label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500}
+.s-label .ic{width:15px;height:15px}
+.s-val{font-size:25px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums;line-height:1.1;overflow-wrap:anywhere}
+.s-val.sm{font-size:17px;letter-spacing:-.3px}
+.tile-blue{background:rgba(10,132,255,.2)}.tile-blue .s-label{color:#93a6c6}.tile-blue .s-val{color:var(--blue)}
+.tile-green{background:rgba(48,209,88,.17)}.tile-green .s-label{color:#92b3a0}.tile-green .s-val{color:var(--green)}
+.tile-orange{background:rgba(255,159,10,.17)}.tile-orange .s-label{color:#c9ab8c}.tile-orange .s-val{color:var(--orange)}
+
+.pills{display:flex;gap:9px;margin:0 0 18px}
+.pill{--c:var(--blue);--rgb:10,132,255;position:relative;isolation:isolate;flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;
+ height:50px;padding:0 8px;border:0;border-radius:999px;background:rgba(28,28,30,.78);color:rgba(255,255,255,.72);font-size:14px;font-weight:600;white-space:nowrap;
+ transition:background .2s,box-shadow .2s,color .2s,transform .12s}
+.pill::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;z-index:-1;pointer-events:none;
+ background:linear-gradient(160deg,var(--c),rgba(255,255,255,.05) 50%,var(--c));opacity:.6;transition:opacity .2s;
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.em{font-size:17px;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.pill:active{transform:scale(.97)}
+.pill.active{color:#fff;background:rgba(var(--rgb),.18);box-shadow:0 0 22px rgba(var(--rgb),.3)}
+.pill.active::before{opacity:1}
+.pill:nth-child(2){--c:var(--purple);--rgb:191,90,242}
+.pill:nth-child(3){--c:var(--orange);--rgb:255,159,10}
+
+.section-title{font-size:17px;font-weight:650;letter-spacing:-.2px;margin:26px 6px 10px;scroll-margin-top:16px}
+label{display:block;font-size:13px;font-weight:500;color:var(--muted);margin:0 3px 7px}
+input[type=datetime-local],input[type=number],select{display:block;width:100%;max-width:100%;min-width:0;min-height:48px;padding:12px 14px;margin-bottom:14px;
+ border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.07);color:#fff;font:500 16px var(--font);text-align:left;
+ font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none}
+input::-webkit-date-and-time-value{text-align:left}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%238e8e98' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
+input:focus,select:focus{border-color:var(--blue)}
+.row{display:flex;flex-direction:column}.row>div{width:100%;min-width:0}
+@media(min-width:480px){.row{flex-direction:row;gap:12px}.row>div{flex:1 1 0;width:auto}}
+.hidden{display:none!important}
+.error{color:var(--red);font-size:13px;font-weight:500;margin:2px 3px 0}
+
+.route-names{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:21px;font-weight:700;letter-spacing:-.4px}
+.arr{color:var(--muted);width:19px;height:19px}
+.route-sub{color:var(--muted);font-size:14px;margin:2px 0 4px}
+.t-item{padding:14px 0 2px;border-top:1px solid var(--hair);margin-top:12px}
+.t-name{font-size:16px;font-weight:600}
+.t-formula{font-size:12.5px;color:var(--muted);margin:2px 0 12px;overflow-wrap:anywhere}
+.metrics{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));margin-bottom:10px}
+.metric{padding-right:8px;min-width:0}
+.metric+.metric{border-left:1px solid var(--hair);padding-left:12px}
+.m-label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;margin-bottom:5px;white-space:nowrap}
+.m-label .ic{width:16px;height:16px}
+.m-val{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.m-val span{white-space:nowrap}
+.m-val.g{color:var(--green)}.m-val.o{color:var(--orange)}.m-val.r{color:var(--red)}.m-val.p{color:var(--purple)}
+.deadline{margin-top:10px;background:rgba(10,132,255,.16);border-radius:16px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.dl-label{display:flex;align-items:center;gap:7px;font-size:13px;color:#93a6c6}
+.dl-val{font-size:17px;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
+
+.seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.07);margin-bottom:14px}
+.seg-btn{flex:1;min-width:0;height:40px;border:0;border-radius:999px;background:none;color:rgba(255,255,255,.65);font-size:14px;font-weight:600;white-space:nowrap;transition:background .2s,color .2s,box-shadow .2s}
+.seg-btn.active{background:rgba(10,132,255,.28);color:#fff;box-shadow:inset 0 0 0 1px rgba(10,132,255,.6),0 0 16px rgba(10,132,255,.25)}
+.wagon-note{grid-column:1/-1;font-size:12.5px;color:var(--muted);margin:2px 3px 0}
+.wagon-title{font-size:17px;font-weight:650;margin:2px 3px 12px}
+.wagon-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wagon-cell{background:rgba(255,255,255,.07);border-radius:18px;padding:12px 13px;min-width:0;min-height:88px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.w-label{font-size:13px;font-weight:500;color:var(--muted);overflow-wrap:anywhere}
+.w-val{font-size:25px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.wagon-cell.tn{background:rgba(255,159,10,.17)}.tn .w-val{color:var(--orange)}
+.wagon-cell.fn{background:rgba(48,209,88,.17)}.fn .w-val{color:var(--green)}
+.wagon-cell.len{background:rgba(191,90,242,.17)}.len .w-val{color:var(--purple)}
+.wagon-cell.meters{background:rgba(10,132,255,.2)}.meters .w-val{color:var(--blue)}
+.schedule-frame{width:100%;height:504px;border:0;border-radius:18px;background:rgba(255,255,255,.05);display:block}
+
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(calc(100% - 24px),496px);display:flex;gap:10px;z-index:20}
+.tabs,.fab{background:rgba(44,44,48,.6);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);box-shadow:0 10px 32px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1)}
+.tabs{flex:1;display:flex;padding:5px;border-radius:34px}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px 7px;border:0;border-radius:28px;background:none;color:#9b9ba4;font-size:11px;font-weight:600;transition:background .2s,color .2s}
+.tab .ic{width:25px;height:25px;stroke-width:1.7}
+.tab.active{background:rgba(255,255,255,.14);color:var(--blue)}
+.fab{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;padding:0}
+.fab .ic{width:28px;height:28px}
+.fab:active{transform:scale(.95)}
+@media(max-width:360px){.pill{font-size:13px;gap:5px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-clockcheck" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 0-9 9"/><path d="M12 7v5l3 2"/><path d="M16 19.5l2 2 3.5-4"/></symbol>
+<symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 4 6 4 9s-4 4-4 9M16 3c0 5-4 6-4 9s4 4 4 9"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+<symbol id="i-train" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="4"/><path d="M5 11h14M9 21l2-4M15 21l-2-4M9 14h.01M15 14h.01"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+<symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></symbol>
+<symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M7 20h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0L5 7zM19 7l-3 7a3 3 0 0 0 6 0l-3-7z"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</defs></svg>
+
+<div class="app">
+  <header class="top">
+    <h1>🚂 Расчёт приёмки / сдачи<br>локомотива</h1>
+  </header>
+
+  <section id="calc">
+  <div class="card">
+    <div class="stats-head">
+      <div class="stats-head-left">
+        <img src="icons/icon-192.png" class="logo" alt="Логотип" onerror="this.style.display='none'">
+        <div>
+          <h2>Рабочий расчёт</h2>
+          <p>Приёмка · Сдача · На проход</p>
+        </div>
+      </div>
+      <div class="clock"><svg class="ic"><use href="#i-clock"/></svg></div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-tile tile-blue"><div class="s-label"><svg class="ic"><use href="#i-sliders"/></svg>Режим</div><div class="s-val" id="statMode">Приёмка</div></div>
+      <div class="stat-tile tile-green"><div class="s-label"><svg class="ic"><use href="#i-train"/></svg>Плечо</div><div class="s-val sm" id="statRoute">—</div></div>
+      <div class="stat-tile tile-orange"><div class="s-label"><svg class="ic"><use href="#i-hourglass"/></svg>Нужно уложиться</div><div class="s-val sm" id="statDeadline">—</div></div>
+      <div class="stat-tile tile-blue"><div class="s-label"><svg class="ic"><use href="#i-pin"/></svg>КП</div><div class="s-val sm" id="statKp">—</div></div>
+    </div>
+  </div>
+
+  <div class="pills">
+    <button id="tabPickup" class="pill active" onclick="switchMode('pickup')"><span class="em">📥</span>Приёмка</button>
+    <button id="tabHandover" class="pill" onclick="switchMode('handover')"><span class="em">📤</span>Сдача</button>
+    <button id="tabPass" class="pill" onclick="switchMode('pass')"><span class="em">🚶</span>На проход</button>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label id="mainLabel" for="mainTime">Дата и время явки</label>
+        <input type="datetime-local" id="mainTime">
+      </div>
+      <div>
+        <label for="route">Плечо (маршрут)</label>
+        <select id="route"></select>
+      </div>
+    </div>
+    <div id="error" class="error hidden" role="alert"></div>
+  </div>
+
+  <div class="card hidden" id="result">
+    <div class="route-names" id="routeTitle"></div>
+    <div class="route-sub" id="routeSub"></div>
+    <div id="timeline"></div>
+    <div class="deadline" id="deadline"></div>
+  </div>
+  </section>
+
+  <section id="weight">
+  <div class="section-title">Вес / Оси</div>
+  <div class="card">
+    <div class="seg" role="group" aria-label="Тип вагонов">
+      <button class="seg-btn active" id="car1" onclick="setCarType('single')">Обычные вагоны</button>
+      <button class="seg-btn" id="car2" onclick="setCarType('double')">2-этажные</button>
+    </div>
+    <div class="seg" role="group" aria-label="Количество локомотивов">
+      <button class="seg-btn active" id="loco1" onclick="setLocos(1)">1 локомотив</button>
+      <button class="seg-btn" id="loco2" onclick="setLocos(2)">2 локомотива</button>
+    </div>
+    <label for="wagonCount">Количество вагонов (1–22)</label>
+    <input type="number" id="wagonCount" min="1" max="22" value="10" inputmode="numeric">
+    <div id="wagonTitle" class="wagon-title"></div>
+    <div class="wagon-grid" id="wagonGrid"></div>
+  </div>
+  </section>
+
+  <section id="schedule">
+  <div class="section-title">Расписание по станции</div>
+  <div class="card">
+    <label>Саратов-1 (ближайшие поезда)</label>
+    <iframe class="schedule-frame"
+      src="https://rasp.yandex.ru/informers/v2/station/2000003/?size=15&color=1&type=train"
+      frameborder="0"
+      allowtransparency="true">
+    </iframe>
+  </div>
+  </section>
+</div>
+
+<nav class="dock" aria-label="Разделы">
+  <div class="tabs">
+    <button class="tab active" data-t="calc"><svg class="ic"><use href="#i-calc"/></svg>Расчёт</button>
+    <button class="tab" data-t="weight"><svg class="ic"><use href="#i-scale"/></svg>Вес</button>
+    <button class="tab" data-t="schedule"><svg class="ic"><use href="#i-cal"/></svg>Расписание</button>
+  </div>
+  <button class="fab" id="nowBtn" aria-label="Подставить текущее время" title="Сейчас"><svg class="ic"><use href="#i-clock"/></svg></button>
+</nav>
+
+<script>
+const ROUTES = {
+  'saratov-volgograd': {
+    title: 'Саратов – Волгоград',
+    pickup: { offset: 19, duration: 39 },
+    handover: { duration: 13, depot: 11 },
+    pass: { handover: 8, depot: 19 }
+  },
+  'volgograd-saratov': {
+    title: 'Волгоград – Саратов',
+    pickup: { offset: 22, duration: 37 },
+    handover: { duration: 21, depot: 7 },
+    pass: { handover: 8, depot: 28 }
+  },
+  'saratov-syzran': {
+    title: 'Саратов – Сызрань',
+    pickup: { offset: 19, duration: 39 },
+    handover: { duration: 13, depot: 8 },
+    pass: null
+  },
+  'syzran-saratov': {
+    title: 'Сызрань – Саратов',
+    pickup: { offset: 12, duration: 30 },
+    handover: { duration: 21, depot: 7 },
+    pass: { handover: 8, depot: 28 }
+  },
+  'saratov-rtishchevo': {
+    title: 'Саратов – Ртищево',
+    pickup: { offset: 19, duration: 39 },
+    handover: { duration: 13, depot: 22 },
+    pass: { handover: 8, depot: 28 }
+  },
+  'rtishchevo-saratov': {
+    title: 'Ртищево – Саратов',
+    pickup: { offset: 27, duration: 30 },
+    handover: { duration: 21, depot: 5 },
+    pass: { handover: 8, depot: 28 }
+  }
+};
+
+const WEIGHT_TABLE = {
+  1:  [10, 195, 117, 124, 6, 16, 330],
+  2:  [14, 255, 153, 164, 10, 20, 390],
+  3:  [18, 315, 189, 204, 14, 24, 450],
+  4:  [22, 375, 225, 244, 18, 28, 510],
+  5:  [26, 435, 261, 284, 22, 32, 570],
+  6:  [30, 495, 297, 324, 26, 36, 630],
+  7:  [34, 555, 333, 364, 30, 40, 690],
+  8:  [38, 615, 396, 404, 34, 44, 750],
+  9:  [42, 675, 405, 444, 38, 48, 810],
+  10: [46, 735, 441, 484, 42, 52, 870],
+  11: [50, 795, 477, 524, 46, 56, 930],
+  12: [54, 855, 513, 564, 50, 60, 990],
+  13: [58, 915, 549, 604, 54, 64, 1050],
+  14: [62, 975, 585, 644, 58, 68, 1110],
+  15: [66, 1035, 621, 684, 62, 72, 1170],
+  16: [70, 1095, 657, 724, 66, 76, 1230],
+  17: [74, 1155, 693, 764, 70, 80, 1290],
+  18: [78, 1215, 729, 804, 74, 84, 1350],
+  19: [82, 1275, 765, 844, 78, 88, 1410],
+  20: [86, 1335, 801, 884, 82, 92, 1470],
+  21: [90, 1395, 837, 924, 86, 96, 1530],
+  22: [94, 1455, 873, 964, 90, 100, 1590]
+};
+
+let mode = 'pickup';
+
+function fillRouteSelect() {
+  const sel = document.getElementById('route');
+  sel.innerHTML = '';
+  const empty = document.createElement('option');
+  empty.value = '';
+  empty.textContent = 'Выберите плечо';
+  empty.disabled = true;
+  empty.selected = true;
+  sel.appendChild(empty);
+
+  for (const key in ROUTES) {
+    const r = ROUTES[key];
+    if (mode === 'pickup' && !r.pickup) continue;
+    if (mode === 'handover' && !r.handover) continue;
+    if (mode === 'pass' && !r.pass) continue;
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = r.title;
+    sel.appendChild(opt);
+  }
+  sel.value = '';
+}
+
+function switchMode(newMode) {
+  mode = newMode;
+  document.getElementById('tabPickup').classList.toggle('active', mode === 'pickup');
+  document.getElementById('tabHandover').classList.toggle('active', mode === 'handover');
+  document.getElementById('tabPass').classList.toggle('active', mode === 'pass');
+
+  if (mode === 'pickup') {
+    document.getElementById('mainLabel').textContent = 'Дата и время явки';
+    document.getElementById('statMode').textContent = 'Приёмка';
+  } else if (mode === 'handover') {
+    document.getElementById('mainLabel').textContent = 'Заход на КП (время приезда)';
+    document.getElementById('statMode').textContent = 'Сдача';
+  } else {
+    document.getElementById('mainLabel').textContent = 'Дата и время прихода бригады';
+    document.getElementById('statMode').textContent = 'На проход';
+  }
+
+  fillRouteSelect();
+  calculate();
+}
+
+const MON=['янв.','февр.','мар.','апр.','мая','июн.','июл.','авг.','сент.','окт.','нояб.','дек.'];
+function metric(cls,icon,label,d){return `<div class="metric"><div class="m-label"><svg class="ic"><use href="#i-${icon}"/></svg>${label}</div><div class="m-val ${cls}"><span>${formatDate(d)}</span> <span>${formatTime(d)}</span></div></div>`;}
+function item(name,formula,ms){return `<div class="t-item"><div class="t-name">${name}</div><div class="t-formula">${formula}</div><div class="metrics" style="--n:${ms.length}">${ms.join('')}</div></div>`;}
+
+function calculate() {
+  const $ = id => document.getElementById(id);
+  const timeStr = $('mainTime').value, routeKey = $('route').value, err = $('error'), res = $('result');
+  $('statRoute').textContent = '—'; $('statDeadline').textContent = '—'; $('statKp').textContent = '—';
+  const fail = m => { err.textContent = m; err.classList.remove('hidden'); res.classList.add('hidden'); };
+  if (!routeKey) return fail('Выберите плечо');
+  if (!timeStr) return fail('Введите дату и время');
+  err.classList.add('hidden');
+
+  const base = new Date(timeStr), route = ROUTES[routeKey];
+  const add = (d, m) => new Date(d.getTime() + m * 60000);
+  const [from, to] = route.title.split(' – ');
+  $('routeTitle').innerHTML = `${from} <svg class="ic arr"><use href="#i-arrow"/></svg> ${to}`;
+  $('routeSub').textContent = { pickup: 'Приёмка', handover: 'Сдача', pass: 'На проход' }[mode];
+  $('statRoute').textContent = from + ' → ' + to;
+
+  let html, a, b, kp = '—';
+  if (mode === 'pickup') {
+    const p = route.pickup, start = add(base, p.offset), end = add(start, p.duration), kpAfter = add(end, 1);
+    html = item('Приёмка', `явка + ${p.offset} мин → начало; длит. ${p.duration} мин`,
+            [metric('g', 'clock', 'Начало', start), metric('o', 'clockcheck', 'Конец', end)])
+         + item('КП', 'окончание приёмки + 1 мин', [metric('p', 'pin', 'КП', kpAfter)]);
+    a = p.offset; b = p.duration; kp = formatTime(kpAfter);
+  } else if (mode === 'handover') {
+    const h = route.handover, s = add(base, 1), e = add(s, h.duration), w = add(e, h.depot);
+    html = item('Заход на КП', 'время приезда', [metric('p', 'pin', 'Заход', base)])
+         + item('Сдача', `сдача ${h.duration} мин; до депо ${h.depot} мин`,
+            [metric('g', 'clock', 'Начало', s), metric('o', 'clockcheck', 'Конец', e), metric('r', 'clockcheck', 'Окончание', w)]);
+    a = h.duration; b = h.depot; kp = formatTime(base);
+  } else {
+    const p = route.pass, e = add(base, p.handover), w = add(e, p.depot);
+    html = item('Приход бригады', `сдача ${p.handover} мин; до депо ${p.depot} мин`,
+            [metric('g', 'clock', 'Начало', base), metric('o', 'clockcheck', 'Конец', e), metric('r', 'clockcheck', 'Окончание', w)]);
+    a = p.handover; b = p.depot;
+  }
+  $('timeline').innerHTML = html;
+  $('deadline').innerHTML = `<span class="dl-label"><svg class="ic"><use href="#i-hourglass"/></svg>Нужно уложиться</span><span class="dl-val">${a} + ${b} = ${a + b} мин</span>`;
+  $('statDeadline').textContent = (a + b) + ' мин';
+  $('statKp').textContent = kp;
+  res.classList.remove('hidden');
+}
+
+// 2-этажный вагон 61-4465: масса брутто 72 т, 4 оси, длина 26,2 м
+const DD_CAR_WEIGHT = 72;
+const DD_CAR_LENGTH = 26.2;
+let carType = 'single';
+function setCarType(t) {
+  carType = t;
+  document.getElementById('car1').classList.toggle('active', t === 'single');
+  document.getElementById('car2').classList.toggle('active', t === 'double');
+  calculateWeight();
+}
+let locos = 1;
+function setLocos(n) {
+  locos = n;
+  document.getElementById('loco1').classList.toggle('active', n === 1);
+  document.getElementById('loco2').classList.toggle('active', n === 2);
+  calculateWeight();
+}
+
+function calculateWeight() {
+  const count = parseInt(document.getElementById('wagonCount').value, 10);
+  const titleEl = document.getElementById('wagonTitle');
+  const gridEl = document.getElementById('wagonGrid');
+  if (isNaN(count) || count < 1 || count > 22) {
+    titleEl.textContent = 'Количество вагонов от 1 до 22';
+    gridEl.innerHTML = '';
+    return;
+  }
+  const [axles1, weight1, tn, fn, rt, axles2, weight2] = WEIGHT_TABLE[count];
+  const dd = carType === 'double';
+  const locoWord = locos === 1 ? '1 локомотивом' : '2 локомотивами';
+
+  const gross = dd ? count * DD_CAR_WEIGHT : weight1 - 135;
+  const carAxles = dd ? count * 4 : axles1 - 6;
+  const withW = dd ? gross + 135 * locos : (locos === 1 ? weight1 : weight2);
+  const withA = dd ? carAxles + 6 * locos : (locos === 1 ? axles1 : axles2);
+
+  const conditionalLength = dd ? (count * 2.0).toFixed(1) : (count * 1.8).toFixed(1);
+  const meters = dd
+    ? (count * DD_CAR_LENGTH + 25 * locos).toFixed(1) + ' м'
+    : ((count + 1) * 25) + ' м';
+
+  const m10 = count % 10, m100 = count % 100;
+  const word = (m10 === 1 && m100 !== 11) ? 'вагон'
+             : (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) ? 'вагона'
+             : 'вагонов';
+  titleEl.textContent = count + ' ' + word + (dd ? ' · 2-этажные' : '');
+  gridEl.innerHTML = `
+    <div class="wagon-cell"><div class="w-label">Вес поезда (брутто)</div><div class="w-val">${gross}</div></div>
+    <div class="wagon-cell"><div class="w-label">Осей без учета локомотива</div><div class="w-val">${carAxles}</div></div>
+    <div class="wagon-cell"><div class="w-label">Вес поезда с ${locoWord}</div><div class="w-val">${withW}</div></div>
+    <div class="wagon-cell"><div class="w-label">Осей с ${locoWord}</div><div class="w-val">${withA}</div></div>
+    <div class="wagon-cell len"><div class="w-label">Условная длина</div><div class="w-val">${conditionalLength}</div></div>
+    <div class="wagon-cell meters"><div class="w-label">Длина поезда в метрах</div><div class="w-val">${meters}</div></div>
+    <div class="wagon-cell tn"><div class="w-label">Требуемое нажатие</div><div class="w-val">${dd ? '—' : tn}</div></div>
+    <div class="wagon-cell fn"><div class="w-label">Фактическое нажатие</div><div class="w-val">${dd ? '—' : fn}</div></div>
+    ${dd ? '<div class="wagon-note">Для 2-этажных вагонов нажатие не рассчитывается: в таблице их нет.</div>' : ''}
+  `;
+}
+
+function formatTime(d) {
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function formatDate(d) {
+  return d.getDate() + ' ' + MON[d.getMonth()];
+}
+
+function todayMidnightISO() {
+  const n = new Date();
+  const yyyy = n.getFullYear();
+  const mm = String(n.getMonth() + 1).padStart(2, '0');
+  const dd = String(n.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}T00:00`;
+}
+
+function resetDateToToday() {
+  const el = document.getElementById('mainTime');
+  el.value = todayMidnightISO();
+  calculate();
+}
+
+window.addEventListener('load', function () {
+  resetDateToToday();
+  fillRouteSelect();
+  calculateWeight();
+
+  document.getElementById('mainTime').addEventListener('input', calculate);
+  document.getElementById('route').addEventListener('change', calculate);
+  document.getElementById('wagonCount').addEventListener('input', calculateWeight);
+
+  // При возврате на вкладку браузера — снова сегодняшняя дата 00:00
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) resetDateToToday();
+  });
+  window.addEventListener('pageshow', resetDateToToday);
+
+  // Нижние вкладки
+  const ids = ['calc', 'weight', 'schedule'];
+  const tabs = [...document.querySelectorAll('.tab')];
+  const smooth = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  tabs.forEach(t => t.addEventListener('click', () => {
+    const id = t.dataset.t;
+    const y = id === 'calc' ? 0 : document.getElementById(id).getBoundingClientRect().top + scrollY - 8;
+    scrollTo({ top: y, behavior: smooth });
+  }));
+  function upd() {
+    let a = 'calc';
+    ids.forEach(i => { if (document.getElementById(i).getBoundingClientRect().top <= innerHeight * 0.4) a = i; });
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) a = 'schedule';
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.t === a));
+  }
+  addEventListener('scroll', upd, { passive: true });
+  upd();
+
+  // Кнопка «Сейчас» — подставляет текущие дату и время
+  document.getElementById('nowBtn').addEventListener('click', () => {
+    const n = new Date();
+    n.setMinutes(n.getMinutes() - n.getTimezoneOffset());
+    document.getElementById('mainTime').value = n.toISOString().slice(0, 16);
+    calculate();
+  });
+});
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
