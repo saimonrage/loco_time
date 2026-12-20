@@ -5,14 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>Расчёт приёмки / сдачи локомотива</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Локомотив">
-<meta name="format-detection" content="telephone=no">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="apple-touch-icon" href="logo.svg">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{
@@ -34,6 +28,7 @@ button{font-family:var(--font);color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 
 .top{display:flex;justify-content:center;align-items:baseline;gap:12px;padding:6px 6px 14px}
+.top .month{font-size:14px;font-weight:500;color:var(--muted);flex-shrink:0}
 .top h1{margin:0;width:100%;font-size:clamp(20px,6vw,26px);font-weight:700;letter-spacing:-.4px;line-height:1.2;text-align:center;color:#fff}
 
 .card{background:var(--glass);border:1px solid var(--edge);border-radius:var(--r);padding:14px;margin-bottom:14px;overflow:hidden;
@@ -72,7 +67,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 
 .section-title{font-size:17px;font-weight:650;letter-spacing:-.2px;margin:26px 6px 10px;scroll-margin-top:16px}
 label{display:block;font-size:13px;font-weight:500;color:var(--muted);margin:0 3px 7px}
-input[type=datetime-local],input[type=number],select{display:block;width:100%;max-width:100%;min-width:0;min-height:48px;padding:12px 14px;margin-bottom:14px;
+input[type=datetime-local],input[type=number],input[type=text],input[type=time],select{display:block;width:100%;max-width:100%;min-width:0;min-height:48px;padding:12px 14px;margin-bottom:14px;
  border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.07);color:#fff;font:500 16px var(--font);text-align:left;
  font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none}
 input::-webkit-date-and-time-value{text-align:left}
@@ -105,6 +100,18 @@ input:focus,select:focus{border-color:var(--blue)}
 .seg-btn{flex:1;min-width:0;height:40px;border:0;border-radius:999px;background:none;color:rgba(255,255,255,.65);font-size:14px;font-weight:600;white-space:nowrap;transition:background .2s,color .2s,box-shadow .2s}
 .seg-btn.active{background:rgba(10,132,255,.28);color:#fff;box-shadow:inset 0 0 0 1px rgba(10,132,255,.6),0 0 16px rgba(10,132,255,.25)}
 .wagon-note{grid-column:1/-1;font-size:12.5px;color:var(--muted);margin:2px 3px 0}
+.btn{display:block;width:100%;height:50px;border:0;border-radius:16px;background:var(--blue);color:#fff;font:600 16px var(--font);box-shadow:0 0 22px rgba(10,132,255,.3);transition:transform .12s}
+.btn:active{transform:scale(.98)}
+.dt{display:flex;gap:8px}.dt select{flex:1.5}.dt input{flex:1}
+.curves-head{font-size:18px;margin:0 3px 12px}
+.curves-info{font-size:12.5px;color:var(--muted);margin:0 3px 6px;line-height:1.35}
+.c-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:11px 3px;border-top:1px solid var(--hair)}
+.c-km{font-size:19px;font-weight:700;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.c-km small{font-size:12.5px;font-weight:500;color:var(--muted);margin-right:5px;letter-spacing:0}
+.c-km sup{color:var(--orange);font-size:13px;margin-left:2px}
+.c-time{font-size:19px;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums;text-align:right}
+.c-time small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.c-time.none{color:var(--muted);font-weight:500}
 .wagon-title{font-size:17px;font-weight:650;margin:2px 3px 12px}
 .wagon-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .wagon-cell{background:rgba(255,255,255,.07);border-radius:18px;padding:12px 13px;min-width:0;min-height:88px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
@@ -114,7 +121,6 @@ input:focus,select:focus{border-color:var(--blue)}
 .wagon-cell.fn{background:rgba(48,209,88,.17)}.fn .w-val{color:var(--green)}
 .wagon-cell.len{background:rgba(191,90,242,.17)}.len .w-val{color:var(--purple)}
 .wagon-cell.meters{background:rgba(10,132,255,.2)}.meters .w-val{color:var(--blue)}
-.schedule-frame{width:100%;height:504px;border:0;border-radius:18px;background:rgba(255,255,255,.05);display:block}
 
 .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(calc(100% - 24px),496px);display:flex;gap:10px;z-index:20}
 .tabs,.fab{background:rgba(44,44,48,.6);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);box-shadow:0 10px 32px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1)}
@@ -125,7 +131,7 @@ input:focus,select:focus{border-color:var(--blue)}
 .fab{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;padding:0}
 .fab .ic{width:28px;height:28px}
 .fab:active{transform:scale(.95)}
-@media(max-width:360px){.pill{font-size:13px;gap:5px}}
+@media(max-width:360px){.pill{font-size:13px;gap:5px}.top h1{margin:0;width:100%;font-size:clamp(20px,6vw,26px);font-weight:700;letter-spacing:-.4px;line-height:1.2;text-align:center;color:#fff}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -137,13 +143,17 @@ input:focus,select:focus{border-color:var(--blue)}
 <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
 <symbol id="i-train" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="4"/><path d="M5 11h14M9 21l2-4M15 21l-2-4M9 14h.01M15 14h.01"/></symbol>
 <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+<symbol id="i-in" viewBox="0 0 24 24"><path d="M12 3v11M8 10l4 4 4-4M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path d="M12 14V3M8 7l4-4 4 4M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/></symbol>
+<symbol id="i-fwd" viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></symbol>
 <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></symbol>
 <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M7 20h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0L5 7zM19 7l-3 7a3 3 0 0 0 6 0l-3-7z"/></symbol>
 <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/></symbol>
+<symbol id="i-curve" viewBox="0 0 24 24"><path d="M5 21C5 11 11 5 21 5"/><path d="M12 21C12 16 16 12 21 12"/><path d="M4.0 17.3L13.4 19.5M6.4 10.6L14.7 16.7M10.6 6.4L16.7 14.7M16.7 4.1L19.3 13.5" stroke-width="1.4"/></symbol>
 <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
 </defs></svg>
-
 <div class="app">
+
   <header class="top">
     <h1>🚂 Расчёт приёмки / сдачи<br>локомотива</h1>
   </header>
@@ -152,7 +162,7 @@ input:focus,select:focus{border-color:var(--blue)}
   <div class="card">
     <div class="stats-head">
       <div class="stats-head-left">
-        <img src="icons/icon-192.png" class="logo" alt="Логотип" onerror="this.style.display='none'">
+        <img src="logo.svg" class="logo" alt="Логотип" onerror="this.style.display='none'">
         <div>
           <h2>Рабочий расчёт</h2>
           <p>Приёмка · Сдача · На проход</p>
@@ -197,7 +207,7 @@ input:focus,select:focus{border-color:var(--blue)}
   </section>
 
   <section id="weight">
-  <div class="section-title">Вес / Оси</div>
+  <div class="section-title">Составность</div>
   <div class="card">
     <div class="seg" role="group" aria-label="Тип вагонов">
       <button class="seg-btn active" id="car1" onclick="setCarType('single')">Обычные вагоны</button>
@@ -214,23 +224,42 @@ input:focus,select:focus{border-color:var(--blue)}
   </div>
   </section>
 
-  <section id="schedule">
-  <div class="section-title">Расписание по станции</div>
+  <section id="curves">
+  <div class="section-title">Кривые</div>
   <div class="card">
-    <label>Саратов-1 (ближайшие поезда)</label>
-    <iframe class="schedule-frame"
-      src="https://rasp.yandex.ru/informers/v2/station/2000003/?size=15&color=1&type=train"
-      frameborder="0"
-      allowtransparency="true">
-    </iframe>
+    <div class="route-names curves-head" id="curvesRoute">Плечо не выбрано</div>
+    <div class="row">
+      <div>
+        <label for="curveDepD">Отправление (МСК)</label>
+        <div class="dt"><select id="curveDepD"></select><input type="time" id="curveDepT"></div>
+      </div>
+      <div>
+        <label for="curveArrD">Прибытие (МСК)</label>
+        <div class="dt"><select id="curveArrD"></select><input type="time" id="curveArrT"></div>
+      </div>
+    </div>
+    <div id="curvesInfo" class="curves-info"></div>
+    <div id="curvesBox"></div>
   </div>
   </section>
+
+  <section id="schedule">
+  <div class="section-title">Расписание поезда</div>
+  <div class="card">
+    <label for="trainQuery">Номер поезда или плечо</label>
+    <input type="text" id="trainQuery" placeholder="107Ж или Саратов-Сызрань" autocomplete="off" autocapitalize="characters" enterkeyhint="search">
+    <button class="btn" onclick="searchTrain()">Найти в Яндекс.Расписаниях</button>
+    <div id="trainErr" class="error hidden" role="alert"></div>
+  </div>
+  </section>
+
 </div>
 
 <nav class="dock" aria-label="Разделы">
   <div class="tabs">
     <button class="tab active" data-t="calc"><svg class="ic"><use href="#i-calc"/></svg>Расчёт</button>
-    <button class="tab" data-t="weight"><svg class="ic"><use href="#i-scale"/></svg>Вес</button>
+    <button class="tab" data-t="weight"><svg class="ic"><use href="#i-scale"/></svg>Составность</button>
+    <button class="tab" data-t="curves"><svg class="ic"><use href="#i-curve"/></svg>Кривые</button>
     <button class="tab" data-t="schedule"><svg class="ic"><use href="#i-cal"/></svg>Расписание</button>
   </div>
   <button class="fab" id="nowBtn" aria-label="Подставить текущее время" title="Сейчас"><svg class="ic"><use href="#i-clock"/></svg></button>
@@ -306,6 +335,7 @@ let mode = 'pickup';
 function fillRouteSelect() {
   const sel = document.getElementById('route');
   sel.innerHTML = '';
+  // Пустой вариант по умолчанию
   const empty = document.createElement('option');
   empty.value = '';
   empty.textContent = 'Выберите плечо';
@@ -393,9 +423,8 @@ function calculate() {
   res.classList.remove('hidden');
 }
 
-// 2-этажный вагон 61-4465: масса брутто 72 т, 4 оси, длина 26,2 м
+// 2-этажный вагон 61-4465 (ТВЗ): масса брутто 72,0 т, тара 63,1 т; 4 оси
 const DD_CAR_WEIGHT = 72;
-const DD_CAR_LENGTH = 26.2;
 let carType = 'single';
 function setCarType(t) {
   carType = t;
@@ -421,23 +450,16 @@ function calculateWeight() {
     return;
   }
   const [axles1, weight1, tn, fn, rt, axles2, weight2] = WEIGHT_TABLE[count];
-  const dd = carType === 'double';
+  const dd = carType === 'double', nd = '—';
   const locoWord = locos === 1 ? '1 локомотивом' : '2 локомотивами';
-
   const gross = dd ? count * DD_CAR_WEIGHT : weight1 - 135;
   const carAxles = dd ? count * 4 : axles1 - 6;
   const withW = dd ? gross + 135 * locos : (locos === 1 ? weight1 : weight2);
   const withA = dd ? carAxles + 6 * locos : (locos === 1 ? axles1 : axles2);
-
-  const conditionalLength = dd ? (count * 2.0).toFixed(1) : (count * 1.8).toFixed(1);
-  const meters = dd
-    ? (count * DD_CAR_LENGTH + 25 * locos).toFixed(1) + ' м'
-    : ((count + 1) * 25) + ' м';
-
+  const conditionalLength = dd ? nd : (count * 1.8).toFixed(1);
+  const meters = dd ? nd : (count + 1) * 25 + ' м';
   const m10 = count % 10, m100 = count % 100;
-  const word = (m10 === 1 && m100 !== 11) ? 'вагон'
-             : (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) ? 'вагона'
-             : 'вагонов';
+  const word = (m10 === 1 && m100 !== 11) ? 'вагон' : (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) ? 'вагона' : 'вагонов';
   titleEl.textContent = count + ' ' + word + (dd ? ' · 2-этажные' : '');
   gridEl.innerHTML = `
     <div class="wagon-cell"><div class="w-label">Вес поезда (брутто)</div><div class="w-val">${gross}</div></div>
@@ -446,9 +468,9 @@ function calculateWeight() {
     <div class="wagon-cell"><div class="w-label">Осей с ${locoWord}</div><div class="w-val">${withA}</div></div>
     <div class="wagon-cell len"><div class="w-label">Условная длина</div><div class="w-val">${conditionalLength}</div></div>
     <div class="wagon-cell meters"><div class="w-label">Длина поезда в метрах</div><div class="w-val">${meters}</div></div>
-    <div class="wagon-cell tn"><div class="w-label">Требуемое нажатие</div><div class="w-val">${dd ? '—' : tn}</div></div>
-    <div class="wagon-cell fn"><div class="w-label">Фактическое нажатие</div><div class="w-val">${dd ? '—' : fn}</div></div>
-    ${dd ? '<div class="wagon-note">Для 2-этажных вагонов нажатие не рассчитывается: в таблице их нет.</div>' : ''}
+    <div class="wagon-cell tn"><div class="w-label">Требуемое нажатие</div><div class="w-val">${dd ? nd : tn}</div></div>
+    <div class="wagon-cell fn"><div class="w-label">Фактическое нажатие</div><div class="w-val">${dd ? nd : fn}</div></div>
+    ${dd ? '<div class="wagon-note">Для 2-этажных вагонов длина и нажатие не рассчитываются: в таблице их нет.</div>' : ''}
   `;
 }
 
@@ -459,38 +481,26 @@ function formatDate(d) {
   return d.getDate() + ' ' + MON[d.getMonth()];
 }
 
-function todayMidnightISO() {
-  const n = new Date();
-  const yyyy = n.getFullYear();
-  const mm = String(n.getMonth() + 1).padStart(2, '0');
-  const dd = String(n.getDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}T00:00`;
-}
-
-function resetDateToToday() {
-  const el = document.getElementById('mainTime');
-  el.value = todayMidnightISO();
-  calculate();
-}
-
 window.addEventListener('load', function () {
-  resetDateToToday();
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const todayMidnight = `${yyyy}-${mm}-${dd}T00:00`;
+
+  document.getElementById('mainTime').value = todayMidnight;
+
   fillRouteSelect();
+  calculate();
   calculateWeight();
 
   document.getElementById('mainTime').addEventListener('input', calculate);
   document.getElementById('route').addEventListener('change', calculate);
   document.getElementById('wagonCount').addEventListener('input', calculateWeight);
+});
 
-  // При возврате на вкладку браузера — снова сегодняшняя дата 00:00
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) resetDateToToday();
-  });
-  window.addEventListener('pageshow', resetDateToToday);
-
-  // Нижние вкладки
-  const ids = ['calc', 'weight', 'schedule'];
-  const tabs = [...document.querySelectorAll('.tab')];
+(function () {
+  const ids = ['calc', 'weight', 'curves', 'schedule'], tabs = [...document.querySelectorAll('.tab')];
   const smooth = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
   tabs.forEach(t => t.addEventListener('click', () => {
     const id = t.dataset.t;
@@ -503,21 +513,99 @@ window.addEventListener('load', function () {
     if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) a = 'schedule';
     tabs.forEach(t => t.classList.toggle('active', t.dataset.t === a));
   }
-  addEventListener('scroll', upd, { passive: true });
-  upd();
-
-  // Кнопка «Сейчас» — подставляет текущие дату и время
+  addEventListener('scroll', upd, { passive: true }); upd();
   document.getElementById('nowBtn').addEventListener('click', () => {
-    const n = new Date();
-    n.setMinutes(n.getMinutes() - n.getTimezoneOffset());
+    const n = new Date(); n.setMinutes(n.getMinutes() - n.getTimezoneOffset());
     document.getElementById('mainTime').value = n.toISOString().slice(0, 16);
     calculate();
   });
-});
+})();
 
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+function cap(s) { s = s.trim(); return s.charAt(0).toUpperCase() + s.slice(1); }
+function searchTrain() {
+  const q = document.getElementById('trainQuery').value.trim().replace(/\s+/g, ' ');
+  const err = document.getElementById('trainErr');
+  err.classList.add('hidden');
+  let url = null;
+  if (/^\d{2,4}\s?[А-Яа-яA-Za-z]?$/.test(q)) {
+    url = 'https://yandex.ru/search/?' + new URLSearchParams({ text: 'поезд ' + q.replace(/\s/g, '').toUpperCase() + ' расписание' });
+  } else {
+    let parts = q.split(/\s*[–—→>]\s*|\s+-\s+/);
+    if (parts.length < 2 && (q.match(/-/g) || []).length === 1) parts = q.split('-');
+    if (parts.length === 2 && parts[0].trim() && parts[1].trim()) {
+      const d = new Date();
+      url = 'https://rasp.yandex.ru/search/train/?' + new URLSearchParams({ fromName: cap(parts[0]), toName: cap(parts[1]), when: d.getDate() + ' ' + MONTHS_GEN[d.getMonth()] });
+    }
+  }
+  if (!url) {
+    err.textContent = 'Введите номер поезда (например 107Ж) или плечо (Саратов-Сызрань)';
+    err.classList.remove('hidden');
+    return;
+  }
+  window.open(url, '_blank', 'noopener');
 }
+document.getElementById('trainQuery').addEventListener('keydown', e => { if (e.key === 'Enter') searchTrain(); });
+
+// ---- Кривые: километры из документа (участки 2–7) ----
+// Геометрия — ОЦЕНКА: положение станций по километражу уточнить (см. комментарии)
+const CURVE_LINES = {
+  syzran:     { L: 301, pos: km => 301 - km },                                   // Саратов ≈ км 301, Сызрань ≈ км 0 (301 км по расписанию)
+  rtishchevo: { L: 192, pos: km => 849 - km },                                   // Саратов ≈ км 849 (уточнить), Ртищево = на 192 км дальше
+  volgograd:  { L: 400, pos: km => km < 500 ? km : 328 + (km - 998) }            // счёт от Саратова до 328, дальше км 998–1069 к Волгограду
+};
+const CURVE_ROUTES = {
+  'saratov-volgograd':  { line: 'volgograd',  rev: false, kms: [12,39,43,47,56,65,82,93,105,110,112,116,143,171,183,190,203,232,267,293,328,998,1011,1046,1056,1063,1069] },
+  'volgograd-saratov':  { line: 'volgograd',  rev: true,  kms: [1069,1063,1056,1046,1011,997,293,267,232,203,190,183,171,143,116,112,110,105,93,82,65,56,47,43,39,12] },
+  'saratov-syzran':     { line: 'syzran',     rev: false, kms: [295,289,279,276,265,259,249,240,234,230,223,216,202,199,194,186,175,165,139,118,106,105,94,79,64,53,48,44,32,30,27,23,9,2], unsure: [175] },
+  'syzran-saratov':     { line: 'syzran',     rev: true,  kms: [2,9,23,30,44,52,79,106,139,166,175,202,216,230,249,259,277,281,289,295] },
+  'saratov-rtishchevo': { line: 'rtishchevo', rev: false, kms: [844,841,835,831,821,808,807,788,756,750,748,712,705,687,676,665,661] },
+  'rtishchevo-saratov': { line: 'rtishchevo', rev: true,  kms: [668,676,687,705,712,750,756,788,807,808,821,831,835,841,844] }
+};
+function renderCurves() {
+  const $ = id => document.getElementById(id);
+  const key = $('route').value, box = $('curvesBox'), info = $('curvesInfo'), head = $('curvesRoute');
+  const c = CURVE_ROUTES[key];
+  if (!c) { head.textContent = 'Плечо не выбрано'; info.textContent = 'Выберите плечо в блоке «Расчёт» вверху страницы.'; box.innerHTML = ''; return; }
+  const [from, to] = ROUTES[key].title.split(' – ');
+  head.innerHTML = `${from} <svg class="ic arr"><use href="#i-arrow"/></svg> ${to}`;
+  const at = (d, t) => (d && t) ? new Date(d + 'T' + t).getTime() : null;
+  const a0 = at($('curveDepD').value, $('curveDepT').value), a1 = at($('curveArrD').value, $('curveArrT').value);
+  let t0 = null, t1 = null, msg = 'Введите время отправления и прибытия по Москве: появится время прохода каждой кривой.';
+  if (a0 !== null && a1 !== null) {
+    t0 = a0; t1 = a1;
+    if (t1 > t0) msg = 'Оценка: скорость принята равномерной между отправлением и прибытием, стоянки и ограничения скорости не учитываются. Время московское.';
+    else { msg = 'Прибытие должно быть позже отправления: проверьте дату прибытия.'; t0 = t1 = null; }
+  }
+  if (c.unsure) msg += ' Знак «?» — число нечётко видно на фото документа, проверьте.';
+  info.textContent = msg;
+  const line = CURVE_LINES[c.line];
+  let prevDay = t0 ? new Date(t0).toDateString() : null;
+  box.innerHTML = c.kms.map(km => {
+    const mark = c.unsure && c.unsure.includes(km) ? '<sup>?</sup>' : '';
+    let time = '<div class="c-time none">—</div>';
+    if (t0) {
+      let f = line.pos(km) / line.L; if (c.rev) f = 1 - f; f = Math.min(1, Math.max(0, f));
+      const d = new Date(t0 + f * (t1 - t0)), day = d.toDateString();
+      const dayLabel = day !== prevDay ? `<small>${formatDate(d)}</small>` : '';
+      prevDay = day;
+      time = `<div class="c-time">${formatTime(d)}${dayLabel}</div>`;
+    }
+    return `<div class="c-row"><div class="c-km"><small>км</small>${km}${mark}</div>${time}</div>`;
+  }).join('');
+}
+(function () {
+  const names = ['вс','пн','вт','ср','чт','пт','сб'], now = new Date(), opts = [];
+  for (let i = -1; i <= 6; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    const v = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    opts.push(`<option value="${v}"${i === 0 ? ' selected' : ''}>${d.getDate()} ${MON[d.getMonth()]}, ${names[d.getDay()]}</option>`);
+  }
+  ['curveDepD', 'curveArrD'].forEach(id => { document.getElementById(id).innerHTML = opts.join(''); });
+})();
+['curveDepD', 'curveDepT', 'curveArrD', 'curveArrT'].forEach(id => document.getElementById(id).addEventListener('input', renderCurves));
+document.getElementById('route').addEventListener('change', renderCurves);
+renderCurves();
 </script>
 </body>
 </html>
